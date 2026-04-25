@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tree-Pedia Elite | Global AI Search</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-red: #e63946;
+            --dark-bg: #0b090a;
+            --card-bg: #161a1d;
+            --text-light: #f5f3f4;
+            --text-dim: #b1a7a6;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body { background-color: var(--dark-bg); color: var(--text-light); font-family: 'Poppins', sans-serif; overflow-x: hidden; }
+
+        .dev-credit { background: #000; color: var(--primary-red); text-align: center; padding: 6px 0; font-family: 'Orbitron'; font-size: 10px; letter-spacing: 2px; border-bottom: 1px solid #222; }
+
+        .top-nav { position: sticky; top: 0; background: rgba(11, 9, 10, 0.98); backdrop-filter: blur(15px); padding: 12px 15px; z-index: 1000; border-bottom: 2px solid var(--primary-red); }
+
+        .search-box { max-width: 600px; margin: auto; display: flex; background: var(--card-bg); border-radius: 12px; border: 1px solid #333; overflow: hidden; }
+        .search-box input { flex: 1; background: transparent; border: none; outline: none; color: white; padding: 14px 18px; font-size: 15px; }
+        .search-box button { background: var(--primary-red); color: white; border: none; padding: 0 20px; font-weight: bold; cursor: pointer; font-family: 'Orbitron'; font-size: 12px; }
+
+        /* Results */
+        #globalSearchResult { max-width: 900px; margin: 30px auto; padding: 20px; display: none; background: var(--card-bg); border-radius: 20px; border: 1px solid #222; animation: slideUp 0.5s ease; }
+        .res-img { width: 100%; border-radius: 15px; max-height: 400px; object-fit: cover; border: 2px solid var(--primary-red); margin-bottom: 20px; background: #222; }
+
+        .container { max-width: 1200px; margin: auto; padding: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px; }
+
+        .plant-card { background: var(--card-bg); border-radius: 15px; overflow: hidden; border: 1px solid #222; transition: 0.3s; cursor: pointer; }
+        .plant-card:hover { border-color: var(--primary-red); transform: translateY(-5px); }
+        .plant-card img { width: 100%; height: 160px; object-fit: cover; background: #222; display: block; }
+        .info { padding: 15px; }
+        .info h3 { font-size: 16px; color: var(--primary-red); margin-bottom: 5px; }
+        .info p { font-size: 12px; color: var(--text-dim); }
+
+        .loader { display: none; width: 40px; height: 40px; border: 4px solid #333; border-radius: 50%; border-top-color: var(--primary-red); animation: spin 1s linear infinite; margin: 40px auto; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        footer { text-align: center; padding: 40px; color: #444; font-size: 11px; }
+    </style>
+</head>
+<body>
+
+    <div class="dev-credit">MADE BY ASHIK</div>
+
+    <nav class="top-nav">
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search any plant (e.g. Mango, Oak)...">
+            <button onclick="globalAIHomeSearch()">EXECUTE</button>
+        </div>
+    </nav>
+
+    <div id="loader" class="loader"></div>
+    
+    <div id="globalSearchResult" class="container">
+        <img id="resImg" class="res-img" src="" alt="Result">
+        <h2 id="resTitle" style="color:var(--primary-red); font-family:'Orbitron'; margin-bottom:10px;"></h2>
+        <p id="resDesc" style="line-height:1.6; color:var(--text-dim);"></p>
+        <button onclick="window.location.reload()" style="margin-top:20px; background:transparent; border:1px solid var(--primary-red); color:var(--primary-red); padding:10px 20px; border-radius:8px; cursor:pointer;">Back to Home</button>
+    </div>
+
+    <div id="homeUI">
+        <header style="text-align:center; padding: 40px 20px;">
+            <h1 style="font-family:'Orbitron'; color:var(--primary-red); letter-spacing:4px;">TREE-PEDIA ELITE</h1>
+        </header>
+        <div class="container" id="treeGrid"></div>
+    </div>
+
+    <footer>&copy; 2026 ELITE BOTANICS.</footer>
+
+    <script>
+        // ইউনিক ইমেজ লিঙ্ক (Source Unsplash/Wikipedia)
+        const localTrees = [
+            {n: "Banyan Tree", d: "Aerial roots explorer.", i: "https://images.unsplash.com/photo-1596392248558-866993514785?w=500"},
+            {n: "Baobab", d: "Tree of life.", i: "https://images.unsplash.com/photo-1504194068301-447551069677?w=500"},
+            {n: "Cactus", d: "Desert survivor.", i: "https://images.unsplash.com/photo-1554360300-9178edacc50f?w=500"},
+            {n: "Cherry Blossom", d: "Spring beauty.", i: "https://images.unsplash.com/photo-1522383225653-ed111181a951?w=500"},
+            {n: "Bamboo", d: "Fastest growing.", i: "https://images.unsplash.com/photo-1476610182048-b716b8518aae?w=500"},
+            {n: "Oak", d: "Strong hardwood.", i: "https://images.unsplash.com/photo-1513267048331-5611cad82e41?w=500"}
+        ];
+
+        const grid = document.getElementById('treeGrid');
+        for(let i=0; i<50; i++) {
+            const tree = localTrees[i % localTrees.length];
+            grid.innerHTML += `
+                <div class="plant-card" onclick="autoSearch('${tree.n}')">
+                    <img src="${tree.i}" alt="${tree.n}" onerror="this.src='https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=500'">
+                    <div class="info">
+                        <h3>${tree.n}</h3>
+                        <p>${tree.d}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function globalAIHomeSearch() {
+            const query = document.getElementById('searchInput').value.trim();
+            if (!query) return;
+
+            const loader = document.getElementById('loader');
+            const resBox = document.getElementById('globalSearchResult');
+            const homeUI = document.getElementById('homeUI');
+
+            loader.style.display = "block";
+            resBox.style.display = "none";
+            homeUI.style.display = "none";
+
+            try {
+                const response = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(query)}`);
+                const data = await response.json();
+                
+                if (data.title) {
+                    document.getElementById('resTitle').innerText = data.title;
+                    document.getElementById('resDesc').innerText = data.extract;
+                    document.getElementById('resImg').src = data.thumbnail ? data.thumbnail.source : 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1000';
+                    loader.style.display = "none";
+                    resBox.style.display = "block";
+                }
+            } catch (e) {
+                alert("Error fetching data.");
+                window.location.reload();
+            }
+        }
+
+        function autoSearch(n) { document.getElementById('searchInput').value = n; globalAIHomeSearch(); }
+        document.getElementById('searchInput').addEventListener('keypress', (e) => { if(e.key === 'Enter') globalAIHomeSearch(); });
+    </script>
+</body>
+</html>
